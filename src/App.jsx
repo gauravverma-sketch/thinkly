@@ -410,7 +410,12 @@ export default function App() {
       )}
 
       {plansOpen && user && (
-        <PlansModal currentPlan={account.plan} onChanged={handlePlansChanged} onClose={() => setPlansOpen(false)} />
+        <PlansModal
+          currentPlan={account.plan}
+          isGuest={Boolean(user.guest)}
+          onChanged={handlePlansChanged}
+          onClose={() => setPlansOpen(false)}
+        />
       )}
     </>
   )

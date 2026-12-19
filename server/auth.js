@@ -39,13 +39,47 @@ function maskContact(c) {
   return `****${c.value.slice(-4)}`
 }
 
-const findUser = (value) => Object.values(db.users).find((u) => u.contact.value === value)
+const findUser = (value) => Object.values(db.users).find((u) => u.contact?.value === value)
 
 const hashCode = (contactValue, code) =>
   crypto.createHmac('sha256', db.secret).update(`${contactValue}:${code}`).digest('hex')
 
 export function publicUser(u) {
-  return { id: u.id, name: u.name, contact: u.contact.value, contactType: u.contact.type, plan: u.plan }
+  return {
+    id: u.id,
+    name: u.name,
+    guest: Boolean(u.guest),
+    contact: u.contact?.value ?? null,
+    contactType: u.contact?.type ?? null,
+    plan: u.plan,
+  }
+}
+
+// Free guest account: no OTP, just a device account with the free limits.
+// One network can create only a few guest accounts per day, so the limits cannot be bypassed easily.
+const GUEST_PER_IP_PER_DAY = 10
+
+export function createGuest(ip) {
+  const key = `guest|${ip}|${todayKey()}`
+  db.usage[key] ??= { chats: 0, images: 0 }
+  const used = db.usage[key].chats
+  if (used >= GUEST_PER_IP_PER_DAY) {
+    throw new HttpError(429, 'Too many guest accounts were created from this network today. Log in with your email or phone instead.', 'too_many')
+  }
+  db.usage[key].chats = used + 1
+  const user = {
+    id: crypto.randomUUID(),
+    name: 'Guest',
+    guest: true,
+    contact: null,
+    plan: 'free',
+    createdAt: new Date().toISOString(),
+  }
+  db.users[user.id] = user
+  const token = crypto.randomBytes(32).toString('base64url')
+  db.sessions[sha256(token)] = { userId: user.id, expiresAt: Date.now() + SESSION_TTL_MS }
+  save()
+  return { token, user: publicUser(user) }
 }
 
 export async function requestCode({ contact: raw, mode, name }) {

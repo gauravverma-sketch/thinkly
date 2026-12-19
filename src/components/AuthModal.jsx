@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import logoUrl from '../assets/thinkly-logo.webp'
-import { requestCode, verifyCode } from '../lib/api.js'
+import { guestLogin, requestCode, verifyCode } from '../lib/api.js'
 
 // The login screen. It cannot be closed: a user must log in or create a free account
 // before using the app. Every login needs a one-time code (OTP), sent by email or SMS.
@@ -26,6 +26,19 @@ export default function AuthModal({ onSignedIn, notice }) {
     setStep('contact')
     setCode('')
     setError('')
+  }
+
+  async function continueAsGuest() {
+    setError('')
+    setBusy(true)
+    try {
+      const res = await guestLogin()
+      onSignedIn(res)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function sendCode(e) {
@@ -78,6 +91,17 @@ export default function AuthModal({ onSignedIn, notice }) {
 
         {step === 'contact' && (
           <>
+            <div className="guest-cta">
+              <button type="button" className="btn-primary" disabled={busy} onClick={continueAsGuest}>
+                {busy ? 'Please wait…' : 'Continue as free guest'}
+              </button>
+              <p>No login needed. Free accounts get 15 chats and 3 image creations per day.</p>
+            </div>
+
+            <div className="divider" role="separator">
+              <span>or log in with email or phone</span>
+            </div>
+
             <div className="tabs" role="tablist">
               <button
                 type="button"
@@ -167,7 +191,7 @@ export default function AuthModal({ onSignedIn, notice }) {
           </form>
         )}
 
-        <p className="auth-foot">Free accounts get 15 chats and 3 image creations per day.</p>
+        <p className="auth-foot">Logging in or signing up with email or phone needs a 6-digit code.</p>
       </div>
     </div>
   )

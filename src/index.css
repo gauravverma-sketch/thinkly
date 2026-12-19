@@ -1385,3 +1385,34 @@ img {
   text-decoration: none;
   flex-shrink: 0;
 }
+
+/* ============ Guest sign-in ============ */
+.guest-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guest-cta p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

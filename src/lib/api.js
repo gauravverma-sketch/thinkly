@@ -70,6 +70,7 @@ async function request(path, { method = 'GET', body, auth = true, timeout = TIME
 
 export const requestCode = (body) =>
   request('/api/auth/request-code', { method: 'POST', body, auth: false, timeout: AUTH_TIMEOUT_MS })
+export const guestLogin = () => request('/api/auth/guest', { method: 'POST', body: {}, auth: false, timeout: AUTH_TIMEOUT_MS })
 export const verifyCode = (body) =>
   request('/api/auth/verify-code', { method: 'POST', body, auth: false, timeout: AUTH_TIMEOUT_MS })
 export const logoutOnServer = () => request('/api/auth/logout', { method: 'POST' })

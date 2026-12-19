@@ -10,9 +10,11 @@ import { generateImage } from './images.js'
 import { IMAGES_DIR, db, save } from './store.js'
 import { PLANS, accountSummary, bump, usageToday } from './limits.js'
 import { describeProviders } from './otp-sender.js'
-import { publicUser, requestCode, requireAuth, revokeToken, verifyCode } from './auth.js'
+import { createGuest, publicUser, requestCode, requireAuth, revokeToken, verifyCode } from './auth.js'
 
 const app = express()
+// Behind Render's proxy, use the real client address for the guest limit.
+app.set('trust proxy', 1)
 app.use(express.json({ limit: '1mb' }))
 
 // Allow the Android app (its page is served from the device) to call the API.
@@ -63,6 +65,11 @@ app.post('/api/auth/verify-code', (req, res) => {
   res.json({ token, user, account })
 })
 
+app.post('/api/auth/guest', (req, res) => {
+  const { token, user } = createGuest(req.ip)
+  res.json({ token, user, account: accountSummary(db.users[user.id]) })
+})
+
 app.post('/api/auth/logout', requireAuth, (req, res) => {
   revokeToken(req.token)
   res.json({ ok: true })
@@ -74,6 +81,7 @@ app.get('/api/me', requireAuth, (req, res) => {
 
 // DEMO ONLY: switches the plan without payment. Replace with payment verification before launch.
 app.post('/api/plan', requireAuth, (req, res) => {
+  if (req.user.guest) throw new HttpError(403, 'Log in with your email or phone number to subscribe.', 'login_required')
   const plan = req.body?.plan
   if (!PLANS[plan]) throw new HttpError(400, 'Unknown plan.')
   req.user.plan = plan

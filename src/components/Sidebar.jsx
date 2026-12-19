@@ -95,7 +95,7 @@ function Sidebar({
             <strong>
               {user.name} <em className="plan-badge">{account.planName}</em>
             </strong>
-            <span>{user.contact}</span>
+            <span>{user.guest ? 'Free guest account' : user.contact}</span>
           </div>
         </div>
 

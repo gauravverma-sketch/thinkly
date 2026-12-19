@@ -93,7 +93,8 @@ The script installs packages, builds the app, asks for your Anthropic API key if
 ## Accounts, login codes and limits
 
 - **Login:** the app opens on a login screen. Every login needs a 6-digit code (OTP) sent to an email or a phone number. There are no passwords.
-- **Free account:** created with a name, an email or phone number, and the code. Free accounts get **15 chats per day** and **3 image creations per day**.
+- **Free guest account:** "Continue as free guest" needs no login. The device gets a free account. One network can create up to 10 guest accounts per day.
+- **Free account (with login):** created with a name, an email or phone number, and the code. Guests must log in with email or phone to subscribe. Free accounts get **15 chats per day** and **3 image creations per day**.
 - **Paid plans (Pro, Max):** more images per day, and unlimited chats. Payment is not connected yet, so the plan switch is a demo.
 - Limits are enforced on the server (`server/limits.js`), so they cannot be bypassed in the browser. The day resets at midnight India time.
 - Accounts and sessions are stored in `data/db.json` on the server. This folder is git-ignored. On hosting without a persistent disk, accounts are lost on each redeploy.
