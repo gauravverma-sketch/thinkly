@@ -1,8 +1,11 @@
-// Local accounts stored on this device. A session lives in memory only,
-// so the login screen appears every time the app is opened.
-// Note: real cloud accounts (log in from any device) need a server-side database.
-const USERS_KEY = 'thinkly-users-v1'
+// Accounts are stored on this device (localStorage). Each account signs in with
+// an email or a phone number. Without login, the app runs as a Guest.
+// Note: accounts that work across devices need a server-side database.
+const USERS_KEY = 'thinkly-users-v2'
+const SESSION_KEY = 'thinkly-session-v2'
 const encoder = new TextEncoder()
+
+export const GUEST = { type: 'guest', key: 'guest', name: 'Guest' }
 
 function b64(bytes) {
   let s = ''
@@ -14,8 +17,8 @@ function fromB64(str) {
   return Uint8Array.from(atob(str), (c) => c.charCodeAt(0))
 }
 
-// Uses PBKDF2 when available (secure contexts: https or localhost).
-// Plain http on a LAN IP is not a secure context, so a lighter salted hash is used there.
+// Uses PBKDF2 on secure contexts (https, localhost, Android app).
+// Plain http on a LAN IP is not secure, so a lighter salted hash is used there.
 async function hashPassword(password, salt) {
   if (globalThis.crypto?.subtle) {
     const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits'])
@@ -34,6 +37,20 @@ async function hashPassword(password, salt) {
   return `fallback-${h.toString(16)}`
 }
 
+// Accepts an email or a phone number. Indian 10-digit numbers get the 91 country code.
+export function parseContact(raw) {
+  const v = raw.trim()
+  if (v.includes('@')) {
+    const email = v.toLowerCase()
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Sahi email likhein.')
+    return { kind: 'email', value: email, display: email }
+  }
+  const digits = v.replace(/[\s()-]/g, '').replace(/^\+/, '')
+  if (!/^\d{10,15}$/.test(digits)) throw new Error('Sahi email ya phone number likhein.')
+  const value = digits.length === 10 ? `91${digits}` : digits
+  return { kind: 'phone', value, display: `+${value}` }
+}
+
 function readUsers() {
   try {
     return JSON.parse(localStorage.getItem(USERS_KEY)) ?? []
@@ -46,38 +63,73 @@ function writeUsers(list) {
   try {
     localStorage.setItem(USERS_KEY, JSON.stringify(list))
   } catch {
-    throw new Error('Device par account save nahi ho paya. Storage check karein.')
+    throw new Error('Account save nahi ho paya. Device storage check karein.')
   }
 }
 
-export async function signUp({ name, email, password }) {
-  const cleanEmail = email.trim().toLowerCase()
+function identityOf(user) {
+  return {
+    type: 'account',
+    key: `${user.kind}:${user.value}`,
+    name: user.name,
+    contact: user.display,
+  }
+}
+
+export async function signUp({ name, contact, password }) {
   if (!name.trim()) throw new Error('Apna naam likhein.')
-  if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) throw new Error('Sahi email likhein.')
+  const parsed = parseContact(contact)
   if (password.length < 6) throw new Error('Password kam se kam 6 characters ka ho.')
 
   const users = readUsers()
-  if (users.some((u) => u.email === cleanEmail)) {
-    throw new Error('Is email se account pehle se hai. Log in karein.')
+  if (users.some((u) => u.kind === parsed.kind && u.value === parsed.value)) {
+    throw new Error('Is email ya phone se account pehle se hai. Log in karein.')
   }
 
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const user = {
     name: name.trim(),
-    email: cleanEmail,
+    kind: parsed.kind,
+    value: parsed.value,
+    display: parsed.display,
     salt: b64(salt),
     hash: await hashPassword(password, salt),
   }
   writeUsers([...users, user])
-  return { name: user.name, email: user.email }
+  return identityOf(user)
 }
 
-export async function signIn({ email, password }) {
-  const cleanEmail = email.trim().toLowerCase()
-  const user = readUsers().find((u) => u.email === cleanEmail)
+export async function signIn({ contact, password }) {
+  const parsed = parseContact(contact)
+  const user = readUsers().find((u) => u.kind === parsed.kind && u.value === parsed.value)
   if (!user) throw new Error('Account nahi mila. Pehle sign up karein.')
 
   const hash = await hashPassword(password, fromB64(user.salt))
   if (hash !== user.hash) throw new Error('Password galat hai.')
-  return { name: user.name, email: user.email }
+  return identityOf(user)
+}
+
+export function getSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY))
+    return s?.key ? s : null
+  } catch {
+    return null
+  }
+}
+
+export function saveSession(identity) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(identity))
+  } catch {
+    // Storage blocked: session will only last for this open.
+  }
+}
+
+export function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY)
+  } catch {
+    // ignore
+  }
 }

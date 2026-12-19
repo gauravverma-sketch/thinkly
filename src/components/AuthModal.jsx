@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import logoUrl from '../assets/thinkly-logo.webp'
 import { signIn, signUp } from '../lib/auth.js'
+import { IconClose } from './Icons.jsx'
 
-export default function AuthScreen({ onAuthed }) {
+// Optional login. The app never opens this on its own: it is opened only from the sidebar.
+export default function AuthModal({ onAuthed, onClose }) {
   const [mode, setMode] = useState('login')
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [contact, setContact] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -20,11 +21,11 @@ export default function AuthScreen({ onAuthed }) {
     setError('')
     setBusy(true)
     try {
-      const user =
+      const identity =
         mode === 'login'
-          ? await signIn({ email, password })
-          : await signUp({ name, email, password })
-      onAuthed(user)
+          ? await signIn({ contact, password })
+          : await signUp({ name, contact, password })
+      onAuthed(identity)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -33,10 +34,14 @@ export default function AuthScreen({ onAuthed }) {
   }
 
   return (
-    <div className="auth">
-      <div className="auth-card glass">
-        <img src={logoUrl} alt="Thinkly" className="auth-logo" draggable="false" />
-        <p className="auth-sub">Apne ideas ko ek jagah sochein.</p>
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal glass auth-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <IconClose width={18} height={18} />
+        </button>
+
+        <h2 className="modal-title">{mode === 'login' ? 'Welcome back' : 'Account banayein'}</h2>
+        <p className="modal-sub">Email ya phone number se login karein. Login ke bina bhi guest ke roop mein chal sakte hain.</p>
 
         <div className="tabs" role="tablist">
           <button
@@ -63,21 +68,17 @@ export default function AuthScreen({ onAuthed }) {
           {mode === 'signup' && (
             <label className="field">
               <span>Naam</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                required
-              />
+              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
             </label>
           )}
           <label className="field">
-            <span>Email</span>
+            <span>Email ya phone number</span>
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              placeholder="name@email.com ya 9876543210"
+              autoComplete="username"
+              inputMode="email"
               required
             />
           </label>
@@ -103,7 +104,9 @@ export default function AuthScreen({ onAuthed }) {
           </button>
         </form>
 
-        <p className="auth-foot">Accounts is device par save hote hain.</p>
+        <button type="button" className="btn-ghost" onClick={onClose}>
+          Guest ke roop mein jaari rakhein
+        </button>
       </div>
     </div>
   )

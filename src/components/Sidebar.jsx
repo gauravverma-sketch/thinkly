@@ -1,4 +1,5 @@
 import logoUrl from '../assets/thinkly-logo.webp'
+import { PLANS } from '../lib/plans.js'
 import { groupByDate } from '../lib/store.js'
 import { IconEdit, IconSearch, IconTrash } from './Icons.jsx'
 
@@ -10,8 +11,11 @@ export default function Sidebar({
   onNew,
   onSelect,
   onDelete,
-  user,
+  identity,
+  plan,
+  onLogin,
   onSignOut,
+  onPlans,
   open,
   onClose,
 }) {
@@ -19,6 +23,7 @@ export default function Sidebar({
     c.title.toLowerCase().includes(query.trim().toLowerCase()),
   )
   const groups = groupByDate(filtered)
+  const isGuest = identity.type === 'guest'
 
   return (
     <>
@@ -71,15 +76,28 @@ export default function Sidebar({
 
         <div className="account">
           <span className="avatar-initial" aria-hidden="true">
-            {user.name.charAt(0).toUpperCase()}
+            {isGuest ? 'G' : identity.name.charAt(0).toUpperCase()}
           </span>
           <div className="account-text">
-            <strong>{user.name}</strong>
-            <span>{user.email}</span>
+            <strong>
+              {identity.name} <em className="plan-badge">{PLANS[plan].name}</em>
+            </strong>
+            <span>{isGuest ? 'Login ke bina chal rahe hain' : identity.contact}</span>
           </div>
-          <button type="button" className="signout" onClick={onSignOut}>
-            Sign out
+        </div>
+        <div className="account-actions">
+          <button type="button" className="chip-btn" onClick={onPlans}>
+            Plans
           </button>
+          {isGuest ? (
+            <button type="button" className="chip-btn strong" onClick={onLogin}>
+              Log in
+            </button>
+          ) : (
+            <button type="button" className="chip-btn" onClick={onSignOut}>
+              Sign out
+            </button>
+          )}
         </div>
       </aside>
     </>
