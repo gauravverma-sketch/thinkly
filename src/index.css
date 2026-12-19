@@ -1213,7 +1213,8 @@ img {
 :root[data-theme='dark'] .hero-mark,
 :root[data-theme='dark'] .avatar,
 :root[data-theme='dark'] .splash-mark img,
-:root[data-theme='dark'] .splash-word img {
+:root[data-theme='dark'] .splash-word img,
+:root[data-theme='dark'] .auth-logo {
   filter: invert(1) hue-rotate(180deg);
 }
 
