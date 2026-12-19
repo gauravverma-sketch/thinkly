@@ -83,3 +83,9 @@ Note: `localhost` only works on the computer running the server. A phone needs t
 - **Mac/Linux:** run `./start-thinkly.sh` once after `chmod +x start-thinkly.sh`.
 
 The script installs packages, builds the app, asks for your Anthropic API key if it is not already set, and shows the computer's IP for opening the app on your phone on the same Wi-Fi.
+
+## Deploy on Render (free, from GitHub)
+
+1. Go to https://dashboard.render.com > **New** > **Blueprint**, and connect the `thinkly` GitHub repo.
+2. Render reads `render.yaml`. When asked, paste your `ANTHROPIC_API_KEY`, then **Apply**.
+3. When the deploy finishes, open the `https://...onrender.com` URL on your phone's Chrome, and choose **Install app**.

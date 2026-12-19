@@ -1,0 +1,15 @@
+# Render Blueprint: deploys Thinkly (built app + API) as one web service.
+# In Render: New > Blueprint > connect this GitHub repo > set ANTHROPIC_API_KEY > Apply.
+services:
+  - type: web
+    name: thinkly
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run server
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ANTHROPIC_API_KEY
+        sync: false
