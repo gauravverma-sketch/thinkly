@@ -1,4 +1,4 @@
-// Subscription plans. Prices are placeholders: set real prices here.
+// Subscription plans. Prices in INR, as set by the owner (GST included).
 // Payments are not connected yet (see PlansModal), so plans are activated locally.
 export const PLANS = {
   free: {
@@ -9,21 +9,21 @@ export const PLANS = {
     limitPerDay: 10,
     perks: ['Roz 10 messages', 'Chat history is device par'],
   },
-  plus: {
-    id: 'plus',
-    name: 'Plus',
-    price: '₹199',
-    period: '/mahina',
-    limitPerDay: null,
-    perks: ['Unlimited messages', 'Sabhi AI models', 'Priority jawab'],
-  },
   pro: {
     id: 'pro',
     name: 'Pro',
-    price: '₹499',
-    period: '/mahina',
+    price: '₹2,399',
+    period: '/mahina (GST included)',
     limitPerDay: null,
-    perks: ['Plus ke sabhi features', 'Lambi files aur documents', 'Early features'],
+    perks: ['Unlimited messages', 'Zyada usage limits', 'Sabhi AI models'],
+  },
+  max: {
+    id: 'max',
+    name: 'Max',
+    price: '₹11,999',
+    period: '/mahina (GST included)',
+    limitPerDay: null,
+    perks: ['Pro se 10x zyada usage', 'Lambe kaam ke liye best', 'Peak time par priority'],
   },
 }
 
