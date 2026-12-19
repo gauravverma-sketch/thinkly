@@ -31,7 +31,6 @@ function Sidebar({
   user,
   account,
   onPlans,
-  onSignOut,
   open,
   onClose,
 }) {
@@ -107,9 +106,6 @@ function Sidebar({
         <div className="account-actions">
           <button type="button" className="chip-btn" onClick={onPlans}>
             Plans
-          </button>
-          <button type="button" className="chip-btn" onClick={onSignOut}>
-            Sign out
           </button>
         </div>
       </aside>

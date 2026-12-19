@@ -1416,3 +1416,16 @@ img {
   height: 1px;
   background: var(--line);
 }
+
+.connect-card {
+  text-align: center;
+}
+
+.connect-card .btn-primary {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.account-actions .chip-btn {
+  flex: 1;
+}

@@ -3,7 +3,7 @@ import { setPlanOnServer } from '../lib/api.js'
 import { PLANS } from '../lib/plans.js'
 import { IconCheck, IconClose } from './Icons.jsx'
 
-export default function PlansModal({ currentPlan, isGuest, onChanged, onClose }) {
+export default function PlansModal({ currentPlan, onChanged, onClose }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,11 +36,7 @@ export default function PlansModal({ currentPlan, isGuest, onChanged, onClose })
         <h2 className="modal-title">Plans</h2>
         <p className="modal-sub">Choose the plan that fits your needs.</p>
 
-        {isGuest && (
-          <div className="guest-note">
-            <span>Log in with your email or phone number to subscribe.</span>
-          </div>
-        )}
+
 
         <div className="plan-grid">
           {Object.values(PLANS).map((plan) => {
@@ -66,7 +62,7 @@ export default function PlansModal({ currentPlan, isGuest, onChanged, onClose })
                 <button
                   type="button"
                   className={isCurrent ? 'btn-ghost' : 'btn-primary'}
-                  disabled={isCurrent || busy || isGuest}
+                  disabled={isCurrent || busy}
                   onClick={() => choose(plan.id)}
                 >
                   {isCurrent ? 'Current plan' : plan.id === 'free' ? 'Choose Free' : 'Subscribe'}

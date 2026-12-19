@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import logoUrl from './assets/thinkly-logo.webp'
 import markUrl from './assets/thinkly-mark.webp'
-import AuthModal from './components/AuthModal.jsx'
 import Composer from './components/Composer.jsx'
 import Message from './components/Message.jsx'
 import PlansModal from './components/PlansModal.jsx'
@@ -11,7 +11,7 @@ import {
   createImage,
   fetchMe,
   getToken,
-  logoutOnServer,
+  guestLogin,
   sendChat,
   setToken,
 } from './lib/api.js'
@@ -45,9 +45,10 @@ export default function App() {
   const [theme, setTheme] = useState(() =>
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   )
-  // 'checking' while we look for a saved session, 'out' shows the login screen, 'in' shows the app.
+  // 'checking' while we open the device account, 'in' shows the app, 'error' shows a retry card.
   const [authStatus, setAuthStatus] = useState('checking')
-  const [authNotice, setAuthNotice] = useState('')
+  const [authError, setAuthError] = useState('')
+  const booted = useRef(false)
   const [me, setMe] = useState(null) // { user, account }
   const [conversations, setConversations] = useState([])
   const [activeId, setActiveId] = useState(null)
@@ -83,33 +84,11 @@ export default function App() {
     )
   }, [theme])
 
-  // On open: if a saved session exists, check it with the server. Otherwise show the login screen.
+  // On open there is no login: the device gets a free guest account (created once, then reused).
   useEffect(() => {
-    let cancelled = false
-    async function checkSession() {
-      if (!getToken()) {
-        setAuthStatus('out')
-        return
-      }
-      try {
-        const data = await fetchMe()
-        if (cancelled) return
-        startSession(data)
-      } catch (err) {
-        if (cancelled) return
-        if (err.status === 401) {
-          setToken(null)
-          setAuthNotice('Your session has ended. Please log in again.')
-        } else {
-          setAuthNotice(err.message)
-        }
-        setAuthStatus('out')
-      }
-    }
-    checkSession()
-    return () => {
-      cancelled = true
-    }
+    if (booted.current) return
+    booted.current = true
+    ensureSession()
   }, [])
 
   // Save this user's chats on this device. Chats and user change together, so they never mix.
@@ -133,32 +112,36 @@ export default function App() {
     setRetry(null)
     setMe({ user: data.user, account: data.account })
     setAuthStatus('in')
-    setAuthNotice('')
+    setAuthError('')
   }
 
-  function endSession(notice = '') {
-    setMe(null)
-    setConversations([])
-    setActiveId(null)
-    setInput('')
-    setError('')
-    setRetry(null)
-    setPlansOpen(false)
-    setSidebarOpen(false)
-    setAuthNotice(notice)
-    setAuthStatus('out')
-  }
-
-  async function handleSignOut() {
-    await logoutOnServer().catch(() => {})
-    setToken(null)
-    endSession()
+  // Uses the saved device account if it still works; otherwise creates a new free guest account.
+  async function ensureSession() {
+    setAuthStatus('checking')
+    setAuthError('')
+    try {
+      if (getToken()) {
+        try {
+          startSession(await fetchMe())
+          return
+        } catch (err) {
+          if (err.status !== 401) throw err
+          setToken(null)
+        }
+      }
+      const res = await guestLogin()
+      setToken(res.token)
+      startSession(res)
+    } catch (err) {
+      setAuthError(err.message)
+      setAuthStatus('error')
+    }
   }
 
   function handleApiError(err) {
     if (err.code === 'auth') {
       setToken(null)
-      endSession('Your session has ended. Please log in again.')
+      ensureSession()
       return
     }
     setError(err.message)
@@ -292,7 +275,6 @@ export default function App() {
             user={user}
             account={account}
             onPlans={() => setPlansOpen(true)}
-            onSignOut={handleSignOut}
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
           />
@@ -399,20 +381,22 @@ export default function App() {
         </div>
       )}
 
-      {authStatus === 'out' && !showSplash && (
-        <AuthModal
-          notice={authNotice}
-          onSignedIn={(data) => {
-            setToken(data.token)
-            startSession(data)
-          }}
-        />
+      {authStatus === 'error' && !showSplash && (
+        <div className="modal-backdrop">
+          <div className="modal glass connect-card" role="alert">
+            <img src={logoUrl} alt="Thinkly" className="auth-logo" draggable="false" />
+            <h2 className="modal-title">Could not connect</h2>
+            <p className="modal-sub">{authError}</p>
+            <button type="button" className="btn-primary" onClick={() => ensureSession()}>
+              Try again
+            </button>
+          </div>
+        </div>
       )}
 
       {plansOpen && user && (
         <PlansModal
           currentPlan={account.plan}
-          isGuest={Boolean(user.guest)}
           onChanged={handlePlansChanged}
           onClose={() => setPlansOpen(false)}
         />

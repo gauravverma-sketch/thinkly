@@ -81,7 +81,7 @@ app.get('/api/me', requireAuth, (req, res) => {
 
 // DEMO ONLY: switches the plan without payment. Replace with payment verification before launch.
 app.post('/api/plan', requireAuth, (req, res) => {
-  if (req.user.guest) throw new HttpError(403, 'Log in with your email or phone number to subscribe.', 'login_required')
+  // Login is paused for now, so guests can try plans too. Restore the guest check when login returns.
   const plan = req.body?.plan
   if (!PLANS[plan]) throw new HttpError(400, 'Unknown plan.')
   req.user.plan = plan
