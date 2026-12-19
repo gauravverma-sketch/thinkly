@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import markUrl from './assets/thinkly-mark.png'
+import markUrl from './assets/thinkly-mark.webp'
+import AuthScreen from './components/AuthScreen.jsx'
 import Composer from './components/Composer.jsx'
 import Message from './components/Message.jsx'
 import Sidebar from './components/Sidebar.jsx'
@@ -30,7 +31,9 @@ function greeting() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true)
-  const [conversations, setConversations] = useState(loadConversations)
+  // Session lives in memory only: the login screen shows on every app open.
+  const [user, setUser] = useState(null)
+  const [conversations, setConversations] = useState([])
   const [activeId, setActiveId] = useState(null)
   const [model, setModel] = useState(MODELS[0].id)
   const [input, setInput] = useState('')
@@ -45,17 +48,34 @@ export default function App() {
     [conversations, activeId],
   )
 
+  // Save per account, only while someone is logged in.
   useEffect(() => {
-    saveConversations(conversations)
-  }, [conversations])
+    if (user) saveConversations(user.email, conversations)
+  }, [conversations, user])
 
-  // Keep the newest message in view.
+  // Jump to the newest message (instant, to keep scrolling light on phones).
   useEffect(() => {
     const el = scrollRef.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    if (el) el.scrollTop = el.scrollHeight
   }, [active?.messages.length, sending])
 
   const onSplashDone = useCallback(() => setShowSplash(false), [])
+
+  function handleAuthed(account) {
+    setConversations(loadConversations(account.email))
+    setActiveId(null)
+    setError('')
+    setUser(account)
+  }
+
+  function handleSignOut() {
+    setUser(null)
+    setConversations([])
+    setActiveId(null)
+    setInput('')
+    setError('')
+    setSidebarOpen(false)
+  }
 
   function newChat() {
     setActiveId(null)
@@ -82,7 +102,7 @@ export default function App() {
 
     const userMsg = { id: newId(), role: 'user', content }
     let convId = activeId
-    let base = conversations
+    const base = conversations
     let conv = convId ? base.find((c) => c.id === convId) : null
 
     if (!conv) {
@@ -98,7 +118,7 @@ export default function App() {
     requestReply(convId, nextMessages)
   }
 
-  // Asks the server for a reply to `messages` and appends it to the conversation.
+  // Asks the server for a reply and appends it to the conversation.
   async function requestReply(convId, messages) {
     setError('')
     setSending(true)
@@ -131,98 +151,108 @@ export default function App() {
     <>
       {showSplash && <Splash onDone={onSplashDone} />}
 
-      <div className="shell">
-        <Sidebar
-          conversations={conversations}
-          activeId={activeId}
-          query={query}
-          onQuery={setQuery}
-          onNew={newChat}
-          onSelect={selectChat}
-          onDelete={deleteChat}
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-        />
+      {!user ? (
+        <AuthScreen onAuthed={handleAuthed} />
+      ) : (
+        <div className="shell">
+          <Sidebar
+            conversations={conversations}
+            activeId={activeId}
+            query={query}
+            onQuery={setQuery}
+            onNew={newChat}
+            onSelect={selectChat}
+            onDelete={deleteChat}
+            user={user}
+            onSignOut={handleSignOut}
+            open={sidebarOpen}
+            onClose={() => setSidebarOpen(false)}
+          />
 
-        <div className="main">
-          <header className="topbar">
-            <div className="topbar-left">
-              <button
-                type="button"
-                className="icon-btn menu-toggle"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Open sidebar"
-              >
-                <IconMenu />
-              </button>
-              <label className="model-picker">
-                <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Choose model">
-                  {MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label} · {m.hint}
-                    </option>
-                  ))}
-                </select>
-                <span className="model-label">
-                  {currentModel.label}
-                  <IconChevron />
-                </span>
-              </label>
-            </div>
-            <button type="button" className="icon-btn" onClick={newChat} aria-label="New chat">
-              <IconEdit />
-            </button>
-          </header>
-
-          <div className="scroll" ref={scrollRef}>
-            {!active || active.messages.length === 0 ? (
-              <div className="empty-state">
-                <img src={markUrl} alt="" className="hero-mark" draggable="false" />
-                <h1>{greeting()}</h1>
-                <p>Aaj main aapki kis tarah madad kar sakta hoon?</p>
-                <div className="suggestions">
-                  {SUGGESTIONS.map((s) => (
-                    <button key={s} type="button" className="suggestion" onClick={() => send(s)}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="thread">
-                {active.messages.map((m) => (
-                  <Message key={m.id} message={m} />
-                ))}
-                {sending && (
-                  <div className="msg msg-assistant">
-                    <img src={markUrl} alt="" className="avatar" draggable="false" />
-                    <div className="typing" aria-label="Thinkly is typing">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {error && (
-              <div className="error" role="alert">
-                <span>{error}</span>
+          <div className="main">
+            <header className="topbar glass">
+              <div className="topbar-left">
                 <button
                   type="button"
-                  className="retry"
-                  onClick={() => active && requestReply(active.id, active.messages)}
+                  className="icon-btn menu-toggle"
+                  onClick={() => setSidebarOpen(true)}
+                  aria-label="Open sidebar"
                 >
-                  Retry
+                  <IconMenu />
                 </button>
+                <label className="model-picker">
+                  <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Choose model">
+                    {MODELS.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label} · {m.hint}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="model-label">
+                    {currentModel.label}
+                    <IconChevron />
+                  </span>
+                </label>
               </div>
-            )}
-          </div>
+              <button type="button" className="icon-btn" onClick={newChat} aria-label="New chat">
+                <IconEdit />
+              </button>
+            </header>
 
-          <Composer value={input} onChange={setInput} onSend={() => send()} disabled={sending} />
+            <div className="scroll" ref={scrollRef}>
+              {!active || active.messages.length === 0 ? (
+                <div className="empty-state">
+                  <div className="hero-orb glass">
+                    <img src={markUrl} alt="" className="hero-mark" draggable="false" />
+                  </div>
+                  <h1>
+                    {greeting()}, {user.name.split(' ')[0]}
+                  </h1>
+                  <p>Aaj main aapki kis tarah madad kar sakta hoon?</p>
+                  <div className="suggestions">
+                    {SUGGESTIONS.map((s) => (
+                      <button key={s} type="button" className="suggestion glass" onClick={() => send(s)}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="thread">
+                  {active.messages.map((m) => (
+                    <Message key={m.id} message={m} />
+                  ))}
+                  {sending && (
+                    <div className="msg msg-assistant">
+                      <img src={markUrl} alt="" className="avatar" draggable="false" />
+                      <div className="typing" aria-label="Thinkly is typing">
+                        <span />
+                        <span />
+                        <span />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {error && (
+                <div className="error" role="alert">
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    className="retry"
+                    onClick={() => active && requestReply(active.id, active.messages)}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <Composer value={input} onChange={setInput} onSend={() => send()} disabled={sending} />
+          </div>
         </div>
-      </div>
+      )}
     </>
   )
 }

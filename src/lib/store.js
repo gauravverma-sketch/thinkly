@@ -1,17 +1,18 @@
-const KEY = 'thinkly-conversations-v1'
+// Conversations are stored per account on this device.
+const key = (email) => `thinkly-conversations:${email}`
 
-export function loadConversations() {
+export function loadConversations(email) {
   try {
-    const value = JSON.parse(localStorage.getItem(KEY))
+    const value = JSON.parse(localStorage.getItem(key(email)))
     return Array.isArray(value) ? value : []
   } catch {
     return []
   }
 }
 
-export function saveConversations(list) {
+export function saveConversations(email, list) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list))
+    localStorage.setItem(key(email), JSON.stringify(list))
   } catch {
     // Storage full or blocked: keep working in memory.
   }

@@ -1,7 +1,6 @@
-import markUrl from '../assets/thinkly-mark.png'
-import wordUrl from '../assets/thinkly-wordmark.png'
+import logoUrl from '../assets/thinkly-logo.webp'
 import { groupByDate } from '../lib/store.js'
-import { IconEdit, IconPlus, IconSearch, IconTrash } from './Icons.jsx'
+import { IconEdit, IconSearch, IconTrash } from './Icons.jsx'
 
 export default function Sidebar({
   conversations,
@@ -11,6 +10,8 @@ export default function Sidebar({
   onNew,
   onSelect,
   onDelete,
+  user,
+  onSignOut,
   open,
   onClose,
 }) {
@@ -22,12 +23,9 @@ export default function Sidebar({
   return (
     <>
       <div className={`scrim ${open ? 'show' : ''}`} onClick={onClose} aria-hidden="true" />
-      <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Conversations">
+      <aside className={`sidebar glass ${open ? 'open' : ''}`} aria-label="Conversations">
         <div className="sidebar-top">
-          <div className="brand">
-            <img src={markUrl} alt="" className="brand-mark" draggable="false" />
-            <img src={wordUrl} alt="Thinkly" className="brand-word" draggable="false" />
-          </div>
+          <img src={logoUrl} alt="Thinkly" className="brand-logo" draggable="false" />
           <button type="button" className="new-chat" onClick={onNew}>
             <IconEdit width={18} height={18} />
             <span>New chat</span>
@@ -36,7 +34,7 @@ export default function Sidebar({
             <IconSearch width={17} height={17} />
             <input
               type="search"
-              placeholder="Search chats"
+              placeholder="Chats search karein"
               value={query}
               onChange={(e) => onQuery(e.target.value)}
             />
@@ -71,9 +69,17 @@ export default function Sidebar({
           ))}
         </nav>
 
-        <div className="sidebar-foot">
-          <IconPlus width={16} height={16} />
-          <span>Thinkly · Your thoughtful assistant</span>
+        <div className="account">
+          <span className="avatar-initial" aria-hidden="true">
+            {user.name.charAt(0).toUpperCase()}
+          </span>
+          <div className="account-text">
+            <strong>{user.name}</strong>
+            <span>{user.email}</span>
+          </div>
+          <button type="button" className="signout" onClick={onSignOut}>
+            Sign out
+          </button>
         </div>
       </aside>
     </>

@@ -23,7 +23,7 @@ export default function Composer({ value, onChange, onSend, disabled }) {
 
   return (
     <div className="composer">
-      <div className="composer-box">
+      <div className="composer-box glass">
         <textarea
           ref={ref}
           rows={1}

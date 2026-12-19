@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import markUrl from '../assets/thinkly-mark.png'
+import markUrl from '../assets/thinkly-mark.webp'
 import Markdown from './Markdown.jsx'
 import { IconCheck, IconCopy } from './Icons.jsx'
 

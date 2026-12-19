@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import markUrl from '../assets/thinkly-mark.png'
-import wordUrl from '../assets/thinkly-wordmark.png'
+import markUrl from '../assets/thinkly-mark.webp'
+import wordUrl from '../assets/thinkly-wordmark.webp'
 
 // Logo intro shown on every app open. Click or press any key to skip.
 export default function Splash({ onDone }) {
@@ -8,8 +8,8 @@ export default function Splash({ onDone }) {
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const hold = reduce ? 300 : 2600
-    const fade = reduce ? 150 : 650
+    const hold = reduce ? 300 : 2200
+    const fade = reduce ? 150 : 500
 
     let fadeTimer
     let doneTimer
