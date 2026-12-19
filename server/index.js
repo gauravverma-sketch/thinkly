@@ -1,6 +1,9 @@
 // Thinkly API server: keeps the Anthropic API key on the server side.
 // Run with:  ANTHROPIC_API_KEY=sk-ant-... npm run server
 import express from 'express'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const app = express()
 app.use(express.json({ limit: '1mb' }))
@@ -71,6 +74,15 @@ app.post('/api/chat', async (req, res) => {
     res.status(502).json({ error: 'Server se connection nahi ho paya. Internet check karein.' })
   }
 })
+
+// In production, one server serves both the built app (dist/) and the API,
+// so a single hosted URL works for browsers and the installed app.
+const here = path.dirname(fileURLToPath(import.meta.url))
+const distDir = path.join(here, '..', 'dist')
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir))
+  app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(distDir, 'index.html')))
+}
 
 const port = Number(process.env.PORT) || 8787
 app.listen(port, () => {

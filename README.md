@@ -64,3 +64,15 @@ src/index.css            Design tokens, layout, animations
 - Conversations are stored in the browser's localStorage. Nothing is saved on the server.
 - The API key is read only by `server/index.js`. Never put it in frontend code or commit a `.env` file.
 - The current reply is not streamed; the typing indicator shows until the full answer arrives. Streaming can be added later.
+
+## Use it on Android (installable app)
+
+Thinkly is a Progressive Web App (PWA), so you can install it on a phone without an APK.
+
+1. Deploy the app to a host that runs Node (for example Render, Railway or a VPS). Set the `ANTHROPIC_API_KEY` environment variable there. Build command: `npm install && npm run build`. Start command: `npm run server`. The server serves the built app and the API on one URL.
+2. Open that HTTPS URL in Chrome on your Android phone.
+3. Tap the menu (⋮) and choose **Install app** (or **Add to Home screen**).
+
+The app then opens from its own icon, full screen, with the logo intro. Offline, it opens the last saved app shell, but chatting needs internet.
+
+Note: `localhost` only works on the computer running the server. A phone needs the hosted URL.
