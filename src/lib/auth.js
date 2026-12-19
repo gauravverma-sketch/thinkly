@@ -63,7 +63,7 @@ function writeUsers(list) {
   try {
     localStorage.setItem(USERS_KEY, JSON.stringify(list))
   } catch {
-    throw new Error('Account save nahi ho paya. Device storage check karein.')
+    throw new Error('Could not save the account. Please check device storage.')
   }
 }
 
@@ -77,13 +77,13 @@ function identityOf(user) {
 }
 
 export async function signUp({ name, contact, password }) {
-  if (!name.trim()) throw new Error('Apna naam likhein.')
+  if (!name.trim()) throw new Error('Please enter your name.')
   const parsed = parseContact(contact)
-  if (password.length < 6) throw new Error('Password kam se kam 6 characters ka ho.')
+  if (password.length < 6) throw new Error('Password must be at least 6 characters.')
 
   const users = readUsers()
   if (users.some((u) => u.kind === parsed.kind && u.value === parsed.value)) {
-    throw new Error('Is email ya phone se account pehle se hai. Log in karein.')
+    throw new Error('An account with this email or phone already exists. Please log in.')
   }
 
   const salt = crypto.getRandomValues(new Uint8Array(16))
@@ -102,10 +102,10 @@ export async function signUp({ name, contact, password }) {
 export async function signIn({ contact, password }) {
   const parsed = parseContact(contact)
   const user = readUsers().find((u) => u.kind === parsed.kind && u.value === parsed.value)
-  if (!user) throw new Error('Account nahi mila. Pehle sign up karein.')
+  if (!user) throw new Error('No account found. Please sign up first.')
 
   const hash = await hashPassword(password, fromB64(user.salt))
-  if (hash !== user.hash) throw new Error('Password galat hai.')
+  if (hash !== user.hash) throw new Error('Incorrect password.')
   return identityOf(user)
 }
 

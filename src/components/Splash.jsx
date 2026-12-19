@@ -8,8 +8,8 @@ export default function Splash({ onDone }) {
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const hold = reduce ? 300 : 2200
-    const fade = reduce ? 150 : 500
+    const hold = reduce ? 300 : 1300
+    const fade = reduce ? 150 : 350
 
     let fadeTimer
     let doneTimer

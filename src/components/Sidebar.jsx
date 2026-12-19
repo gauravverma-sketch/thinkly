@@ -39,7 +39,7 @@ export default function Sidebar({
             <IconSearch width={17} height={17} />
             <input
               type="search"
-              placeholder="Chats search karein"
+              placeholder="Search chats"
               value={query}
               onChange={(e) => onQuery(e.target.value)}
             />
@@ -48,7 +48,7 @@ export default function Sidebar({
 
         <nav className="history">
           {groups.length === 0 && (
-            <p className="history-empty">{query ? 'Koi chat nahi mili.' : 'Abhi koi chat nahi hai.'}</p>
+            <p className="history-empty">{query ? 'No chats found.' : 'No chats yet.'}</p>
           )}
           {groups.map(([label, items]) => (
             <section key={label}>
@@ -82,7 +82,7 @@ export default function Sidebar({
             <strong>
               {identity.name} <em className="plan-badge">{PLANS[plan].name}</em>
             </strong>
-            <span>{isGuest ? 'Login ke bina chal rahe hain' : identity.contact}</span>
+            <span>{isGuest ? 'Using as guest' : identity.contact}</span>
           </div>
         </div>
         <div className="account-actions">

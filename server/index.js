@@ -40,14 +40,14 @@ app.post('/api/chat', async (req, res) => {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) {
     return res.status(503).json({
-      error: 'ANTHROPIC_API_KEY set nahi hai. Server ko key ke saath start karein.',
+      error: 'ANTHROPIC_API_KEY is not set. Start the server with your API key.',
     })
   }
 
   const model = ALLOWED_MODELS.has(req.body?.model) ? req.body.model : DEFAULT_MODEL
   const messages = cleanMessages(req.body?.messages)
   if (!messages) {
-    return res.status(400).json({ error: 'Invalid request: messages missing ya galat format mein hain.' })
+    return res.status(400).json({ error: 'Invalid request: messages are missing or in the wrong format.' })
   }
 
   try {
@@ -70,7 +70,7 @@ app.post('/api/chat', async (req, res) => {
     if (!upstream.ok) {
       return res
         .status(upstream.status)
-        .json({ error: data?.error?.message ?? 'Model se response nahi mila.' })
+        .json({ error: data?.error?.message ?? 'No response from the model.' })
     }
 
     const text = (data.content ?? [])
@@ -80,7 +80,7 @@ app.post('/api/chat', async (req, res) => {
 
     res.json({ text, model })
   } catch {
-    res.status(502).json({ error: 'Server se connection nahi ho paya. Internet check karein.' })
+    res.status(502).json({ error: 'Could not connect to the AI server. Check the internet connection.' })
   }
 })
 

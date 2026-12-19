@@ -19,10 +19,10 @@ const MODELS = [
 ]
 
 const SUGGESTIONS = [
-  'Ek business idea ko 5 steps mein plan karo',
-  'Is text ko professional email mein likho',
-  'Ek simple Python script likho jo CSV padhe',
-  'Blockchain ko 5 saal ke bachche ko samjhao',
+  'Plan a business idea in 5 steps',
+  'Rewrite this text as a professional email',
+  'Write a simple Python script that reads a CSV',
+  'Explain blockchain to a 5-year-old',
 ]
 
 function greeting() {
@@ -106,7 +106,7 @@ export default function App() {
   }
 
   function deleteChat(id) {
-    if (!window.confirm('Ye chat delete karni hai?')) return
+    if (!window.confirm('Delete this chat?')) return
     setConversations((prev) => prev.filter((c) => c.id !== id))
     if (activeId === id) setActiveId(null)
   }
@@ -116,7 +116,7 @@ export default function App() {
     if (!content || sending) return
 
     if (!canSendMessage(identity.key)) {
-      setError(`${PLANS[plan].name} plan ki aaj ki limit khatam ho gayi. Plans mein upgrade karein.`)
+      setError(`You have reached today's limit on the ${PLANS[plan].name} plan. Upgrade in Plans.`)
       setPlansOpen(true)
       return
     }
@@ -231,7 +231,7 @@ export default function App() {
                 <h1>
                   {greeting()}, {firstName}
                 </h1>
-                <p>Aaj main aapki kis tarah madad kar sakta hoon?</p>
+                <p>How can I help you today?</p>
                 <div className="suggestions">
                   {SUGGESTIONS.map((s) => (
                     <button key={s} type="button" className="suggestion glass" onClick={() => send(s)}>

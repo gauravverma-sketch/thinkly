@@ -40,8 +40,8 @@ export default function AuthModal({ onAuthed, onClose }) {
           <IconClose width={18} height={18} />
         </button>
 
-        <h2 className="modal-title">{mode === 'login' ? 'Welcome back' : 'Account banayein'}</h2>
-        <p className="modal-sub">Email ya phone number se login karein. Login ke bina bhi guest ke roop mein chal sakte hain.</p>
+        <h2 className="modal-title">{mode === 'login' ? 'Welcome back' : 'Create account'}</h2>
+        <p className="modal-sub">Log in with your email or phone number, or continue as a guest.</p>
 
         <div className="tabs" role="tablist">
           <button
@@ -67,7 +67,7 @@ export default function AuthModal({ onAuthed, onClose }) {
         <form className="auth-form" onSubmit={submit} key={mode}>
           {mode === 'signup' && (
             <label className="field">
-              <span>Naam</span>
+              <span>Name</span>
               <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
             </label>
           )}
@@ -100,12 +100,12 @@ export default function AuthModal({ onAuthed, onClose }) {
           )}
 
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? 'Ruko…' : mode === 'login' ? 'Log in' : 'Account banayein'}
+            {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}
           </button>
         </form>
 
         <button type="button" className="btn-ghost" onClick={onClose}>
-          Guest ke roop mein jaari rakhein
+          Continue as guest
         </button>
       </div>
     </div>

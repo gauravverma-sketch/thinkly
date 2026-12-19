@@ -30,7 +30,7 @@ export default function Composer({ value, onChange, onSend, disabled }) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKey}
-          placeholder="Kuch bhi poochhein..."
+          placeholder="Ask anything..."
           aria-label="Message Thinkly"
         />
         <button
@@ -43,7 +43,7 @@ export default function Composer({ value, onChange, onSend, disabled }) {
           <IconArrowUp width={18} height={18} />
         </button>
       </div>
-      <p className="disclaimer">Thinkly galat jawab bhi de sakta hai. Important cheezein verify karein.</p>
+      <p className="disclaimer">Thinkly can make mistakes. Please verify important information.</p>
     </div>
   )
 }

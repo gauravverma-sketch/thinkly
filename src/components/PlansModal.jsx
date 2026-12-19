@@ -12,8 +12,8 @@ export default function PlansModal({ identity, currentPlan, onPlanChanged, onLog
     onPlanChanged(planId)
     setNotice(
       planId === 'free'
-        ? 'Free plan chal raha hai.'
-        : `${PLANS[planId].name} plan activate ho gaya. (Demo: payment gateway abhi connect nahi hai.)`,
+        ? 'Free plan is active.'
+        : `${PLANS[planId].name} plan is active. (Demo: the payment gateway is not connected yet.)`,
     )
   }
 
@@ -25,11 +25,11 @@ export default function PlansModal({ identity, currentPlan, onPlanChanged, onLog
         </button>
 
         <h2 className="modal-title">Plans</h2>
-        <p className="modal-sub">Apni zaroorat ke hisaab se plan chunein.</p>
+        <p className="modal-sub">Choose the plan that fits your needs.</p>
 
         {isGuest && (
           <div className="guest-note">
-            <span>Subscription ke liye pehle account se login karein.</span>
+            <span>Log in to your account to subscribe.</span>
             <button type="button" className="btn-primary small" onClick={onLogin}>
               Log in
             </button>
@@ -63,7 +63,7 @@ export default function PlansModal({ identity, currentPlan, onPlanChanged, onLog
                   disabled={isCurrent || isGuest}
                   onClick={() => choose(plan.id)}
                 >
-                  {isCurrent ? 'Chal raha hai' : plan.id === 'free' ? 'Free chunein' : 'Subscribe'}
+                  {isCurrent ? 'Current plan' : plan.id === 'free' ? 'Choose Free' : 'Subscribe'}
                 </button>
               </article>
             )

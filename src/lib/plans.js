@@ -7,23 +7,23 @@ export const PLANS = {
     price: '₹0',
     period: '',
     limitPerDay: 10,
-    perks: ['Roz 10 messages', 'Chat history is device par'],
+    perks: ['10 messages per day', 'Chat history saved on this device'],
   },
   pro: {
     id: 'pro',
     name: 'Pro',
     price: '₹2,399',
-    period: '/mahina (GST included)',
+    period: '/month (GST included)',
     limitPerDay: null,
-    perks: ['Unlimited messages', 'Zyada usage limits', 'Sabhi AI models'],
+    perks: ['Unlimited messages', 'Higher usage limits', 'Access to all AI models'],
   },
   max: {
     id: 'max',
     name: 'Max',
     price: '₹11,999',
-    period: '/mahina (GST included)',
+    period: '/month (GST included)',
     limitPerDay: null,
-    perks: ['Pro se 10x zyada usage', 'Lambe kaam ke liye best', 'Peak time par priority'],
+    perks: ['10x more usage than Pro', 'Best for long, complex tasks', 'Priority access at peak times'],
   },
 }
 
