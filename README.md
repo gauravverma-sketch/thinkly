@@ -76,3 +76,10 @@ Thinkly is a Progressive Web App (PWA), so you can install it on a phone without
 The app then opens from its own icon, full screen, with the logo intro. Offline, it opens the last saved app shell, but chatting needs internet.
 
 Note: `localhost` only works on the computer running the server. A phone needs the hosted URL.
+
+## One-click start (no terminal needed)
+
+- **Windows:** double-click `start-thinkly.bat`. Needs Node.js (https://nodejs.org, LTS version).
+- **Mac/Linux:** run `./start-thinkly.sh` once after `chmod +x start-thinkly.sh`.
+
+The script installs packages, builds the app, asks for your Anthropic API key if it is not already set, and shows the computer's IP for opening the app on your phone on the same Wi-Fi.
