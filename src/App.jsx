@@ -6,7 +6,7 @@ import Message from './components/Message.jsx'
 import PlansModal from './components/PlansModal.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import Splash from './components/Splash.jsx'
-import { IconChevron, IconEdit, IconMenu } from './components/Icons.jsx'
+import { IconChevron, IconEdit, IconMenu, IconMoon, IconSun } from './components/Icons.jsx'
 import { sendChat } from './lib/api.js'
 import { GUEST, clearSession, getSession, saveSession } from './lib/auth.js'
 import { PLANS, canSendMessage, countMessage, getPlan } from './lib/plans.js'
@@ -17,6 +17,8 @@ const MODELS = [
   { id: 'claude-opus-5-5', label: 'Most capable', hint: 'Opus 5.5' },
   { id: 'claude-haiku-5-5', label: 'Quick', hint: 'Haiku 5.5' },
 ]
+
+const THEME_KEY = 'thinkly-theme'
 
 const SUGGESTIONS = [
   'Plan a business idea in 5 steps',
@@ -34,6 +36,10 @@ function greeting() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true)
+  // The theme is already set on <html> by the script in index.html (no flash on open).
+  const [theme, setTheme] = useState(() =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+  )
   // No login popup on open: the app starts as a guest (or the last account used).
   const [identity, setIdentity] = useState(() => getSession() ?? GUEST)
   const [plan, setPlanState] = useState(() => getPlan((getSession() ?? GUEST).key))
@@ -53,6 +59,19 @@ export default function App() {
     () => conversations.find((c) => c.id === activeId) ?? null,
     [conversations, activeId],
   )
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      // Storage blocked: the theme still works for this session.
+    }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      'content',
+      theme === 'dark' ? '#14130f' : '#f5efe3',
+    )
+  }, [theme])
 
   // Save conversations per identity (guest or account) on this device.
   useEffect(() => {
@@ -217,9 +236,20 @@ export default function App() {
                 </span>
               </label>
             </div>
-            <button type="button" className="icon-btn" onClick={newChat} aria-label="New chat">
-              <IconEdit />
-            </button>
+            <div className="topbar-right">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              >
+                {theme === 'dark' ? <IconSun /> : <IconMoon />}
+              </button>
+              <button type="button" className="icon-btn" onClick={newChat} aria-label="New chat">
+                <IconEdit />
+              </button>
+            </div>
           </header>
 
           <div className="scroll" ref={scrollRef}>

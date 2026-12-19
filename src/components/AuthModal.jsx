@@ -72,11 +72,11 @@ export default function AuthModal({ onAuthed, onClose }) {
             </label>
           )}
           <label className="field">
-            <span>Email ya phone number</span>
+            <span>Email or phone number</span>
             <input
               value={contact}
               onChange={(e) => setContact(e.target.value)}
-              placeholder="name@email.com ya 9876543210"
+              placeholder="name@email.com or 9876543210"
               autoComplete="username"
               inputMode="email"
               required

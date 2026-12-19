@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import markUrl from '../assets/thinkly-mark.webp'
 import wordUrl from '../assets/thinkly-wordmark.webp'
 
-// Logo intro shown on every app open. Click or press any key to skip.
+// Logo intro shown on every app open (about 1.2 seconds). Tap or press a key to skip.
 export default function Splash({ onDone }) {
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const hold = reduce ? 300 : 1300
-    const fade = reduce ? 150 : 350
+    const hold = reduce ? 200 : 850
+    const fade = reduce ? 100 : 300
 
     let fadeTimer
     let doneTimer
@@ -35,11 +35,10 @@ export default function Splash({ onDone }) {
   return (
     <div className={`splash ${leaving ? 'is-leaving' : ''}`} role="status" aria-label="Thinkly is loading">
       <div className="splash-inner">
-        <div className="splash-mark" style={{ '--src': `url(${markUrl})` }}>
+        <div className="splash-mark">
           <img src={markUrl} alt="" draggable="false" />
-          <span className="splash-sheen" />
         </div>
-        <div className="splash-word" style={{ '--src': `url(${wordUrl})` }}>
+        <div className="splash-word">
           <img src={wordUrl} alt="Thinkly" draggable="false" />
         </div>
       </div>

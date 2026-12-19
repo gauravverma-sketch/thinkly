@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import markUrl from '../assets/thinkly-mark.webp'
 import Markdown from './Markdown.jsx'
 import { IconCheck, IconCopy } from './Icons.jsx'
 
-export default function Message({ message }) {
+function Message({ message }) {
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -39,3 +39,5 @@ export default function Message({ message }) {
     </div>
   )
 }
+
+export default memo(Message)
