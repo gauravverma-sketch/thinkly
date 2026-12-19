@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Thinkly</string>
+    <string name="title_activity_main">Thinkly</string>
+    <string name="package_name">com.thinkly.app</string>
+    <string name="custom_url_scheme">com.thinkly.app</string>
+</resources>

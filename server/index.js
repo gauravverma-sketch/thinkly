@@ -8,6 +8,15 @@ import { fileURLToPath } from 'node:url'
 const app = express()
 app.use(express.json({ limit: '1mb' }))
 
+// Allow the Android app (its page is served from the device) to call the API.
+app.use('/api', (req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'content-type')
+  if (req.method === 'OPTIONS') return res.sendStatus(204)
+  next()
+})
+
 const ALLOWED_MODELS = new Set(['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'])
 const DEFAULT_MODEL = 'claude-sonnet-5-5'
 const MAX_MESSAGES = 40
