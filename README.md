@@ -1,35 +1,66 @@
 # Thinkly
 
-A calm place to capture ideas, tasks, questions and insights. Built with React and Vite, with a liquid glass interface.
+Thinkly is a calm, premium AI chat app: a warm, minimal interface with a logo intro on every launch, conversation history, Markdown and code rendering, and model selection.
 
 ## Features
 
-- Save thoughts with a tag: Idea, Task, Question or Insight
-- Filter saved thoughts by tag
-- Delete thoughts you no longer need
-- Thoughts are stored in your browser (localStorage), so nothing leaves your device
-- Liquid glass UI: frosted blur, specular edges and a displacement filter for the refractive effect (best in Chromium-based browsers; Safari and Firefox fall back to a clean frosted blur)
+- Logo intro animation on every app open (mark rises, gold light sweep, wordmark reveal). Click or press a key to skip.
+- Chat with Claude models (Sonnet 5.5, Opus 5.5, Haiku 5.5) through a secure server proxy
+- Conversation history grouped by Today / Yesterday / Previous 7 days / Older, with search and delete
+- Markdown rendering: headings, lists, bold/italic, inline code and code blocks with copy button
+- Suggestion cards on the empty screen, auto-growing composer (Enter to send, Shift+Enter for a new line)
+- Responsive layout: the sidebar becomes a slide-in drawer on small screens
 - Respects `prefers-reduced-motion`
+- Font: Plus Jakarta Sans (bundled locally via `@fontsource`, no external CDN)
 
 ## Getting started
 
+You need two terminals.
+
 ```bash
 npm install
-npm run dev      # start the dev server
-npm run build    # production build in dist/
-npm run preview  # preview the production build
+
+# Terminal 1: API server (keeps your API key on the server)
+ANTHROPIC_API_KEY=your_key_here npm run server
+
+# Terminal 2: frontend
+npm run dev
 ```
+
+Then open the URL printed by Vite (usually http://localhost:5173).
+
+Without `ANTHROPIC_API_KEY`, the app still opens and shows the full UI, but sending a message returns a clear message that the key is missing.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server (proxies `/api` to the API server) |
+| `npm run server` | Start the Express API server on port 8787 (`PORT` to change) |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Preview the production build |
 
 ## Project structure
 
 ```
-src/
-  App.jsx     UI, state and the thought list
-  index.css   Background, liquid glass styles and layout
-  main.jsx    Entry point
+server/index.js          API proxy to Anthropic (holds the key, validates input)
+src/App.jsx              App state, chat flow, layout
+src/components/
+  Splash.jsx             Logo intro animation
+  Sidebar.jsx            Brand, new chat, search, history
+  Composer.jsx           Message input
+  Message.jsx            User and assistant messages
+  Markdown.jsx           Safe Markdown renderer (no raw HTML)
+  Icons.jsx              Inline SVG icons
+src/lib/
+  api.js                 Calls /api/chat
+  store.js               localStorage persistence and date grouping
+src/assets/              Logo, mark and wordmark (transparent PNG)
+src/index.css            Design tokens, layout, animations
 ```
 
 ## Notes
 
-- The liquid distortion lives in `App.jsx` (the `thinkly-liquid` SVG filter) and is applied with `.glass.liquid` in `index.css`.
-- Plain `.glass` surfaces use only blur and highlights, which is lighter on performance.
+- Conversations are stored in the browser's localStorage. Nothing is saved on the server.
+- The API key is read only by `server/index.js`. Never put it in frontend code or commit a `.env` file.
+- The current reply is not streamed; the typing indicator shows until the full answer arrives. Streaming can be added later.

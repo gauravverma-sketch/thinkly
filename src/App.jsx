@@ -1,134 +1,228 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import markUrl from './assets/thinkly-mark.png'
+import Composer from './components/Composer.jsx'
+import Message from './components/Message.jsx'
+import Sidebar from './components/Sidebar.jsx'
+import Splash from './components/Splash.jsx'
+import { IconChevron, IconEdit, IconMenu } from './components/Icons.jsx'
+import { sendChat } from './lib/api.js'
+import { loadConversations, makeTitle, newId, saveConversations } from './lib/store.js'
 
-const STORAGE_KEY = 'thinkly-thoughts'
-const TAGS = ['Idea', 'Task', 'Question', 'Insight']
+const MODELS = [
+  { id: 'claude-sonnet-5-5', label: 'Balanced', hint: 'Sonnet 5.5' },
+  { id: 'claude-opus-5-5', label: 'Most capable', hint: 'Opus 5.5' },
+  { id: 'claude-haiku-5-5', label: 'Quick', hint: 'Haiku 5.5' },
+]
 
-function loadThoughts() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? []
-  } catch {
-    return []
-  }
+const SUGGESTIONS = [
+  'Ek business idea ko 5 steps mein plan karo',
+  'Is text ko professional email mein likho',
+  'Ek simple Python script likho jo CSV padhe',
+  'Blockchain ko 5 saal ke bachche ko samjhao',
+]
+
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
+  return 'Good evening'
 }
 
 export default function App() {
-  const [thoughts, setThoughts] = useState(loadThoughts)
-  const [text, setText] = useState('')
-  const [tag, setTag] = useState(TAGS[0])
-  const [filter, setFilter] = useState('All')
+  const [showSplash, setShowSplash] = useState(true)
+  const [conversations, setConversations] = useState(loadConversations)
+  const [activeId, setActiveId] = useState(null)
+  const [model, setModel] = useState(MODELS[0].id)
+  const [input, setInput] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const scrollRef = useRef(null)
+
+  const active = useMemo(
+    () => conversations.find((c) => c.id === activeId) ?? null,
+    [conversations, activeId],
+  )
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(thoughts))
-  }, [thoughts])
+    saveConversations(conversations)
+  }, [conversations])
 
-  function addThought(e) {
-    e.preventDefault()
-    const clean = text.trim()
-    if (!clean) return
-    setThoughts((prev) => [
-      { id: crypto.randomUUID(), text: clean, tag, createdAt: Date.now() },
-      ...prev,
-    ])
-    setText('')
+  // Keep the newest message in view.
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [active?.messages.length, sending])
+
+  const onSplashDone = useCallback(() => setShowSplash(false), [])
+
+  function newChat() {
+    setActiveId(null)
+    setInput('')
+    setError('')
+    setSidebarOpen(false)
   }
 
-  function removeThought(id) {
-    setThoughts((prev) => prev.filter((t) => t.id !== id))
+  function selectChat(id) {
+    setActiveId(id)
+    setError('')
+    setSidebarOpen(false)
   }
 
-  const visible = filter === 'All' ? thoughts : thoughts.filter((t) => t.tag === filter)
+  function deleteChat(id) {
+    if (!window.confirm('Ye chat delete karni hai?')) return
+    setConversations((prev) => prev.filter((c) => c.id !== id))
+    if (activeId === id) setActiveId(null)
+  }
+
+  async function send(text) {
+    const content = (text ?? input).trim()
+    if (!content || sending) return
+
+    const userMsg = { id: newId(), role: 'user', content }
+    let convId = activeId
+    let base = conversations
+    let conv = convId ? base.find((c) => c.id === convId) : null
+
+    if (!conv) {
+      conv = { id: newId(), title: makeTitle(content), updatedAt: Date.now(), model, messages: [] }
+      convId = conv.id
+    }
+
+    const nextMessages = [...conv.messages, userMsg]
+    const updated = { ...conv, messages: nextMessages, updatedAt: Date.now(), model }
+    setConversations([updated, ...base.filter((c) => c.id !== convId)])
+    setActiveId(convId)
+    setInput('')
+    requestReply(convId, nextMessages)
+  }
+
+  // Asks the server for a reply to `messages` and appends it to the conversation.
+  async function requestReply(convId, messages) {
+    setError('')
+    setSending(true)
+    try {
+      const reply = await sendChat(
+        model,
+        messages.map(({ role, content }) => ({ role, content })),
+      )
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === convId
+            ? {
+                ...c,
+                messages: [...c.messages, { id: newId(), role: 'assistant', content: reply }],
+                updatedAt: Date.now(),
+              }
+            : c,
+        ),
+      )
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const currentModel = MODELS.find((m) => m.id === model) ?? MODELS[0]
 
   return (
-    <div className="app">
-      <div className="blob blob-a" />
-      <div className="blob blob-b" />
-      <div className="blob blob-c" />
+    <>
+      {showSplash && <Splash onDone={onSplashDone} />}
 
-      {/* Shared SVG filter that bends the backdrop for the liquid effect (Chromium) */}
-      <svg width="0" height="0" className="svg-defs" aria-hidden="true">
-        <filter id="thinkly-liquid" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.011 0.018" numOctaves="2" seed="7" result="noise" />
-          <feGaussianBlur in="noise" stdDeviation="2" result="softNoise" />
-          <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="24" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
+      <div className="shell">
+        <Sidebar
+          conversations={conversations}
+          activeId={activeId}
+          query={query}
+          onQuery={setQuery}
+          onNew={newChat}
+          onSelect={selectChat}
+          onDelete={deleteChat}
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+        />
 
-      <header className="glass liquid nav">
-        <div className="logo">
-          Thinkly<span>.</span>
-        </div>
-        <span className="count">{thoughts.length} saved</span>
-      </header>
+        <div className="main">
+          <header className="topbar">
+            <div className="topbar-left">
+              <button
+                type="button"
+                className="icon-btn menu-toggle"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open sidebar"
+              >
+                <IconMenu />
+              </button>
+              <label className="model-picker">
+                <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Choose model">
+                  {MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label} · {m.hint}
+                    </option>
+                  ))}
+                </select>
+                <span className="model-label">
+                  {currentModel.label}
+                  <IconChevron />
+                </span>
+              </label>
+            </div>
+            <button type="button" className="icon-btn" onClick={newChat} aria-label="New chat">
+              <IconEdit />
+            </button>
+          </header>
 
-      <main className="content">
-        <section className="hero">
-          <h1>
-            Think clearly. <span>Capture everything.</span>
-          </h1>
-          <p>Ideas, tasks and questions, all in one calm place.</p>
-        </section>
+          <div className="scroll" ref={scrollRef}>
+            {!active || active.messages.length === 0 ? (
+              <div className="empty-state">
+                <img src={markUrl} alt="" className="hero-mark" draggable="false" />
+                <h1>{greeting()}</h1>
+                <p>Aaj main aapki kis tarah madad kar sakta hoon?</p>
+                <div className="suggestions">
+                  {SUGGESTIONS.map((s) => (
+                    <button key={s} type="button" className="suggestion" onClick={() => send(s)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="thread">
+                {active.messages.map((m) => (
+                  <Message key={m.id} message={m} />
+                ))}
+                {sending && (
+                  <div className="msg msg-assistant">
+                    <img src={markUrl} alt="" className="avatar" draggable="false" />
+                    <div className="typing" aria-label="Thinkly is typing">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
-        <form className="glass liquid composer" onSubmit={addThought}>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="What's on your mind?"
-            rows={3}
-            aria-label="New thought"
-          />
-          <div className="composer-bar">
-            <div className="chips" role="radiogroup" aria-label="Tag">
-              {TAGS.map((t) => (
+            {error && (
+              <div className="error" role="alert">
+                <span>{error}</span>
                 <button
                   type="button"
-                  key={t}
-                  className={`chip ${tag === t ? 'active' : ''}`}
-                  onClick={() => setTag(t)}
-                  aria-pressed={tag === t}
+                  className="retry"
+                  onClick={() => active && requestReply(active.id, active.messages)}
                 >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <button type="submit" className="glass-btn primary" disabled={!text.trim()}>
-              Save thought
-            </button>
-          </div>
-        </form>
-
-        <div className="filters">
-          {['All', ...TAGS].map((f) => (
-            <button
-              type="button"
-              key={f}
-              className={`chip ${filter === f ? 'active' : ''}`}
-              onClick={() => setFilter(f)}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-
-        <ul className="list">
-          {visible.length === 0 && (
-            <li className="glass empty">No thoughts here yet. Start by writing one above.</li>
-          )}
-          {visible.map((t) => (
-            <li key={t.id} className="glass card">
-              <span className={`tag tag-${t.tag.toLowerCase()}`}>{t.tag}</span>
-              <p>{t.text}</p>
-              <div className="card-foot">
-                <time dateTime={new Date(t.createdAt).toISOString()}>
-                  {new Date(t.createdAt).toLocaleString()}
-                </time>
-                <button type="button" className="glass-btn small" onClick={() => removeThought(t.id)}>
-                  Delete
+                  Retry
                 </button>
               </div>
-            </li>
-          ))}
-        </ul>
-      </main>
-    </div>
+            )}
+          </div>
+
+          <Composer value={input} onChange={setInput} onSend={() => send()} disabled={sending} />
+        </div>
+      </div>
+    </>
   )
 }
