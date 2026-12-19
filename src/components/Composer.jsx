@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { IconArrowUp } from './Icons.jsx'
+import { IconArrowUp, IconImage } from './Icons.jsx'
 
-export default function Composer({ value, onChange, onSend, disabled }) {
+export default function Composer({ value, onChange, onSend, disabled, imageMode, onToggleImage }) {
   const ref = useRef(null)
 
   // Grow the textarea with its content, up to a limit.
@@ -24,22 +24,26 @@ export default function Composer({ value, onChange, onSend, disabled }) {
   return (
     <div className="composer">
       <div className="composer-box glass">
+        <button
+          type="button"
+          className={`image-toggle ${imageMode ? 'on' : ''}`}
+          onClick={onToggleImage}
+          aria-pressed={imageMode}
+          title={imageMode ? 'Image mode is on' : 'Create an image'}
+        >
+          <IconImage width={16} height={16} />
+          <span>Image</span>
+        </button>
         <textarea
           ref={ref}
           rows={1}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKey}
-          placeholder="Ask anything..."
+          placeholder={imageMode ? 'Describe your image...' : 'Ask anything...'}
           aria-label="Message Thinkly"
         />
-        <button
-          type="button"
-          className="send-btn"
-          onClick={onSend}
-          disabled={!canSend}
-          aria-label="Send message"
-        >
+        <button type="button" className="send-btn" onClick={onSend} disabled={!canSend} aria-label="Send message">
           <IconArrowUp width={18} height={18} />
         </button>
       </div>

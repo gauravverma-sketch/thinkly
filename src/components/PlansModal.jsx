@@ -1,20 +1,29 @@
 import { useState } from 'react'
-import { PLANS, setPlan } from '../lib/plans.js'
+import { setPlanOnServer } from '../lib/api.js'
+import { PLANS } from '../lib/plans.js'
 import { IconCheck, IconClose } from './Icons.jsx'
 
-export default function PlansModal({ identity, currentPlan, onPlanChanged, onLogin, onClose }) {
+export default function PlansModal({ currentPlan, onChanged, onClose }) {
   const [notice, setNotice] = useState('')
-  const isGuest = identity.type === 'guest'
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  function choose(planId) {
-    if (isGuest) return
-    setPlan(identity.key, planId)
-    onPlanChanged(planId)
-    setNotice(
-      planId === 'free'
-        ? 'Free plan is active.'
-        : `${PLANS[planId].name} plan is active. (Demo: the payment gateway is not connected yet.)`,
-    )
+  async function choose(planId) {
+    setError('')
+    setBusy(true)
+    try {
+      const res = await setPlanOnServer(planId)
+      onChanged(res)
+      setNotice(
+        planId === 'free'
+          ? 'Free plan is active.'
+          : `${PLANS[planId].name} plan is active. (Demo: the payment gateway is not connected yet.)`,
+      )
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -26,15 +35,6 @@ export default function PlansModal({ identity, currentPlan, onPlanChanged, onLog
 
         <h2 className="modal-title">Plans</h2>
         <p className="modal-sub">Choose the plan that fits your needs.</p>
-
-        {isGuest && (
-          <div className="guest-note">
-            <span>Log in to your account to subscribe.</span>
-            <button type="button" className="btn-primary small" onClick={onLogin}>
-              Log in
-            </button>
-          </div>
-        )}
 
         <div className="plan-grid">
           {Object.values(PLANS).map((plan) => {
@@ -60,7 +60,7 @@ export default function PlansModal({ identity, currentPlan, onPlanChanged, onLog
                 <button
                   type="button"
                   className={isCurrent ? 'btn-ghost' : 'btn-primary'}
-                  disabled={isCurrent || isGuest}
+                  disabled={isCurrent || busy}
                   onClick={() => choose(plan.id)}
                 >
                   {isCurrent ? 'Current plan' : plan.id === 'free' ? 'Choose Free' : 'Subscribe'}
@@ -70,6 +70,11 @@ export default function PlansModal({ identity, currentPlan, onPlanChanged, onLog
           })}
         </div>
 
+        {error && (
+          <p className="auth-error" role="alert">
+            {error}
+          </p>
+        )}
         {notice && (
           <p className="plan-notice" role="status">
             {notice}

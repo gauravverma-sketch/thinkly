@@ -1,9 +1,26 @@
 import logoUrl from '../assets/thinkly-logo.webp'
-import { PLANS } from '../lib/plans.js'
 import { groupByDate } from '../lib/store.js'
 import { IconEdit, IconSearch, IconTrash } from './Icons.jsx'
 
-export default function Sidebar({
+function UsageRow({ label, used, limit }) {
+  const unlimited = limit === null
+  const pct = unlimited ? 0 : Math.min(100, Math.round((used / limit) * 100))
+  return (
+    <div className="usage-row">
+      <div className="usage-label">
+        <span>{label}</span>
+        <span>{unlimited ? `${used} · unlimited` : `${used} / ${limit}`}</span>
+      </div>
+      {!unlimited && (
+        <div className="usage-bar" aria-hidden="true">
+          <span style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Sidebar({
   conversations,
   activeId,
   query,
@@ -11,19 +28,15 @@ export default function Sidebar({
   onNew,
   onSelect,
   onDelete,
-  identity,
-  plan,
-  onLogin,
-  onSignOut,
+  user,
+  account,
   onPlans,
+  onSignOut,
   open,
   onClose,
 }) {
-  const filtered = conversations.filter((c) =>
-    c.title.toLowerCase().includes(query.trim().toLowerCase()),
-  )
+  const filtered = conversations.filter((c) => c.title.toLowerCase().includes(query.trim().toLowerCase()))
   const groups = groupByDate(filtered)
-  const isGuest = identity.type === 'guest'
 
   return (
     <>
@@ -76,30 +89,32 @@ export default function Sidebar({
 
         <div className="account">
           <span className="avatar-initial" aria-hidden="true">
-            {isGuest ? 'G' : identity.name.charAt(0).toUpperCase()}
+            {user.name.charAt(0).toUpperCase()}
           </span>
           <div className="account-text">
             <strong>
-              {identity.name} <em className="plan-badge">{PLANS[plan].name}</em>
+              {user.name} <em className="plan-badge">{account.planName}</em>
             </strong>
-            <span>{isGuest ? 'Using as guest' : identity.contact}</span>
+            <span>{user.contact}</span>
           </div>
         </div>
+
+        <div className="usage">
+          <UsageRow label="Chats today" used={account.usage.chats} limit={account.limits.chatsPerDay} />
+          <UsageRow label="Images today" used={account.usage.images} limit={account.limits.imagesPerDay} />
+        </div>
+
         <div className="account-actions">
           <button type="button" className="chip-btn" onClick={onPlans}>
             Plans
           </button>
-          {isGuest ? (
-            <button type="button" className="chip-btn strong" onClick={onLogin}>
-              Log in
-            </button>
-          ) : (
-            <button type="button" className="chip-btn" onClick={onSignOut}>
-              Sign out
-            </button>
-          )}
+          <button type="button" className="chip-btn" onClick={onSignOut}>
+            Sign out
+          </button>
         </div>
       </aside>
     </>
   )
 }
+
+export default Sidebar

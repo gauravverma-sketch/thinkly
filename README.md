@@ -89,3 +89,25 @@ The script installs packages, builds the app, asks for your Anthropic API key if
 1. Go to https://dashboard.render.com > **New** > **Blueprint**, and connect the `thinkly` GitHub repo.
 2. Render reads `render.yaml`. When asked, paste your `ANTHROPIC_API_KEY`, then **Apply**.
 3. When the deploy finishes, open the `https://...onrender.com` URL on your phone's Chrome, and choose **Install app**.
+
+## Accounts, login codes and limits
+
+- **Login:** the app opens on a login screen. Every login needs a 6-digit code (OTP) sent to an email or a phone number. There are no passwords.
+- **Free account:** created with a name, an email or phone number, and the code. Free accounts get **15 chats per day** and **3 image creations per day**.
+- **Paid plans (Pro, Max):** more images per day, and unlimited chats. Payment is not connected yet, so the plan switch is a demo.
+- Limits are enforced on the server (`server/limits.js`), so they cannot be bypassed in the browser. The day resets at midnight India time.
+- Accounts and sessions are stored in `data/db.json` on the server. This folder is git-ignored. On hosting without a persistent disk, accounts are lost on each redeploy.
+
+### Server settings (environment variables)
+
+| Variable | Purpose |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Chat replies (required for chat) |
+| `OPENAI_API_KEY` | Image creation (required for images). Optional: `IMAGE_MODEL` (default `gpt-image-1`) |
+| `EMAIL_PROVIDER` | `console` (default, prints codes in the server log) or `resend` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Needed when `EMAIL_PROVIDER=resend` |
+| `SMS_PROVIDER` | `console` (default) or `twilio` |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Needed when `SMS_PROVIDER=twilio` |
+| `THINKLY_DATA_DIR` | Where `db.json` and images are stored (default `data/`) |
+
+For Indian phone numbers, SMS sending needs DLT registration before messages are delivered.

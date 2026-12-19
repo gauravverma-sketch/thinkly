@@ -11,3 +11,6 @@ android/.gradle
 android/build
 android/local.properties
 android/.idea
+
+# Server data: accounts, hashed codes and sessions. Never commit.
+data/

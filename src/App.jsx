@@ -7,10 +7,15 @@ import PlansModal from './components/PlansModal.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import Splash from './components/Splash.jsx'
 import { IconChevron, IconEdit, IconMenu, IconMoon, IconSun } from './components/Icons.jsx'
-import { sendChat } from './lib/api.js'
-import { GUEST, clearSession, getSession, saveSession } from './lib/auth.js'
-import { PLANS, canSendMessage, countMessage, getPlan } from './lib/plans.js'
-import { loadConversations, makeTitle, newId, saveConversations } from './lib/store.js'
+import {
+  createImage,
+  fetchMe,
+  getToken,
+  logoutOnServer,
+  sendChat,
+  setToken,
+} from './lib/api.js'
+import { makeTitle, newId, loadConversations, saveConversations } from './lib/store.js'
 
 const MODELS = [
   { id: 'claude-sonnet-5-5', label: 'Balanced', hint: 'Sonnet 5.5' },
@@ -21,10 +26,10 @@ const MODELS = [
 const THEME_KEY = 'thinkly-theme'
 
 const SUGGESTIONS = [
-  'Plan a business idea in 5 steps',
-  'Rewrite this text as a professional email',
-  'Write a simple Python script that reads a CSV',
-  'Explain blockchain to a 5-year-old',
+  { text: 'Plan a business idea in 5 steps' },
+  { text: 'Rewrite this text as a professional email' },
+  { text: 'Write a simple Python script that reads a CSV' },
+  { text: 'A gold lotus on cream paper, soft light', image: true },
 ]
 
 function greeting() {
@@ -40,20 +45,25 @@ export default function App() {
   const [theme, setTheme] = useState(() =>
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   )
-  // No login popup on open: the app starts as a guest (or the last account used).
-  const [identity, setIdentity] = useState(() => getSession() ?? GUEST)
-  const [plan, setPlanState] = useState(() => getPlan((getSession() ?? GUEST).key))
-  const [conversations, setConversations] = useState(() => loadConversations((getSession() ?? GUEST).key))
+  // 'checking' while we look for a saved session, 'out' shows the login screen, 'in' shows the app.
+  const [authStatus, setAuthStatus] = useState('checking')
+  const [authNotice, setAuthNotice] = useState('')
+  const [me, setMe] = useState(null) // { user, account }
+  const [conversations, setConversations] = useState([])
   const [activeId, setActiveId] = useState(null)
   const [model, setModel] = useState(MODELS[0].id)
   const [input, setInput] = useState('')
+  const [imageMode, setImageMode] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [retry, setRetry] = useState(null)
   const [query, setQuery] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [authOpen, setAuthOpen] = useState(false)
   const [plansOpen, setPlansOpen] = useState(false)
   const scrollRef = useRef(null)
+
+  const user = me?.user
+  const account = me?.account
 
   const active = useMemo(
     () => conversations.find((c) => c.id === activeId) ?? null,
@@ -73,16 +83,41 @@ export default function App() {
     )
   }, [theme])
 
-  // Save conversations per identity (guest or account) on this device.
+  // On open: if a saved session exists, check it with the server. Otherwise show the login screen.
   useEffect(() => {
-    saveConversations(identity.key, conversations)
-  }, [conversations, identity])
+    let cancelled = false
+    async function checkSession() {
+      if (!getToken()) {
+        setAuthStatus('out')
+        return
+      }
+      try {
+        const data = await fetchMe()
+        if (cancelled) return
+        startSession(data)
+      } catch (err) {
+        if (cancelled) return
+        if (err.status === 401) {
+          setToken(null)
+          setAuthNotice('Your session has ended. Please log in again.')
+        } else {
+          setAuthNotice(err.message)
+        }
+        setAuthStatus('out')
+      }
+    }
+    checkSession()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
+  // Save this user's chats on this device. Chats and user change together, so they never mix.
   useEffect(() => {
-    saveSession(identity)
-  }, [identity])
+    if (me) saveConversations(me.user.id, conversations)
+  }, [conversations, me])
 
-  // Keep the newest message in view (instant scroll keeps the app light).
+  // Keep the newest message in view.
   useEffect(() => {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
@@ -90,37 +125,58 @@ export default function App() {
 
   const onSplashDone = useCallback(() => setShowSplash(false), [])
 
-  // Switch to another identity: load its own chats and plan.
-  function switchIdentity(next) {
-    setConversations(loadConversations(next.key))
-    setPlanState(getPlan(next.key))
-    setIdentity(next)
+  function startSession(data) {
+    setConversations(loadConversations(data.user.id))
     setActiveId(null)
     setInput('')
     setError('')
+    setRetry(null)
+    setMe({ user: data.user, account: data.account })
+    setAuthStatus('in')
+    setAuthNotice('')
+  }
+
+  function endSession(notice = '') {
+    setMe(null)
+    setConversations([])
+    setActiveId(null)
+    setInput('')
+    setError('')
+    setRetry(null)
+    setPlansOpen(false)
     setSidebarOpen(false)
+    setAuthNotice(notice)
+    setAuthStatus('out')
   }
 
-  function handleAuthed(account) {
-    setAuthOpen(false)
-    switchIdentity(account)
+  async function handleSignOut() {
+    await logoutOnServer().catch(() => {})
+    setToken(null)
+    endSession()
   }
 
-  function handleSignOut() {
-    clearSession()
-    switchIdentity(GUEST)
+  function handleApiError(err) {
+    if (err.code === 'auth') {
+      setToken(null)
+      endSession('Your session has ended. Please log in again.')
+      return
+    }
+    setError(err.message)
+    if (err.code === 'limit') setPlansOpen(true)
   }
 
   function newChat() {
     setActiveId(null)
     setInput('')
     setError('')
+    setRetry(null)
     setSidebarOpen(false)
   }
 
   function selectChat(id) {
     setActiveId(id)
     setError('')
+    setRetry(null)
     setSidebarOpen(false)
   }
 
@@ -130,197 +186,231 @@ export default function App() {
     if (activeId === id) setActiveId(null)
   }
 
-  async function send(text) {
-    const content = (text ?? input).trim()
-    if (!content || sending) return
-
-    if (!canSendMessage(identity.key)) {
-      setError(`You have reached today's limit on the ${PLANS[plan].name} plan. Upgrade in Plans.`)
-      setPlansOpen(true)
-      return
-    }
-    countMessage(identity.key)
-
-    const userMsg = { id: newId(), role: 'user', content }
-    let convId = activeId
-    const base = conversations
-    let conv = convId ? base.find((c) => c.id === convId) : null
-
-    if (!conv) {
-      conv = { id: newId(), title: makeTitle(content), updatedAt: Date.now(), model, messages: [] }
-      convId = conv.id
-    }
-
+  // Adds a message to a conversation (creating the conversation if needed) and returns its id.
+  function appendUserMessage(content, extra = {}) {
+    const userMsg = { id: newId(), role: 'user', content, ...extra }
+    const existing = activeId ? conversations.find((c) => c.id === activeId) : null
+    const conv = existing ?? { id: newId(), title: makeTitle(content), messages: [], model }
     const nextMessages = [...conv.messages, userMsg]
     const updated = { ...conv, messages: nextMessages, updatedAt: Date.now(), model }
-    setConversations([updated, ...base.filter((c) => c.id !== convId)])
-    setActiveId(convId)
+    setConversations((prev) => [updated, ...prev.filter((c) => c.id !== conv.id)])
+    setActiveId(conv.id)
     setInput('')
+    return { convId: conv.id, nextMessages }
+  }
+
+  function addAssistantMessage(convId, message) {
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === convId
+          ? { ...c, messages: [...c.messages, { id: newId(), role: 'assistant', ...message }], updatedAt: Date.now() }
+          : c,
+      ),
+    )
+  }
+
+  // asImage defaults to the composer's image toggle; suggestion chips pass it explicitly.
+  async function send(text, asImage = imageMode) {
+    const content = (text ?? input).trim()
+    if (!content || sending) return
+    if (asImage) {
+      await runImage(content)
+      return
+    }
+    const { convId, nextMessages } = appendUserMessage(content)
     requestReply(convId, nextMessages)
   }
 
-  // Asks the server for a reply and appends it to the conversation.
+  // Asks the server for a text reply. Only messages with text are sent to the model.
   async function requestReply(convId, messages) {
     setError('')
+    setRetry(null)
     setSending(true)
     try {
-      const reply = await sendChat(
+      const res = await sendChat(
         model,
-        messages.map(({ role, content }) => ({ role, content })),
+        messages.filter((m) => m.content).map(({ role, content }) => ({ role, content })),
       )
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === convId
-            ? {
-                ...c,
-                messages: [...c.messages, { id: newId(), role: 'assistant', content: reply }],
-                updatedAt: Date.now(),
-              }
-            : c,
-        ),
-      )
+      addAssistantMessage(convId, { content: res.text })
+      setMe((prev) => (prev ? { ...prev, account: res.account } : prev))
     } catch (err) {
-      setError(err.message)
+      handleApiError(err)
+      if (err.code !== 'auth') setRetry(() => () => requestReply(convId, messages))
     } finally {
       setSending(false)
     }
   }
 
+  async function runImage(prompt) {
+    const { convId } = appendUserMessage(prompt, { kind: 'image' })
+    await createImageFor(convId, prompt)
+  }
+
+  async function createImageFor(convId, prompt) {
+    setError('')
+    setRetry(null)
+    setSending(true)
+    try {
+      const res = await createImage(prompt)
+      addAssistantMessage(convId, { content: '', image: res.url, prompt })
+      setMe((prev) => (prev ? { ...prev, account: res.account } : prev))
+    } catch (err) {
+      handleApiError(err)
+      if (err.code !== 'auth' && err.code !== 'limit') setRetry(() => () => createImageFor(convId, prompt))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  function useSuggestion(s) {
+    if (s.image) setImageMode(true)
+    send(s.text, Boolean(s.image))
+  }
+
+  function handlePlansChanged(res) {
+    setMe((prev) => (prev ? { ...prev, user: res.user, account: res.account } : prev))
+  }
+
   const currentModel = MODELS.find((m) => m.id === model) ?? MODELS[0]
-  const firstName = identity.name.split(' ')[0]
+  const firstName = user?.name?.split(' ')[0] ?? ''
+  const showApp = authStatus === 'in' && !showSplash
 
   return (
     <>
       {showSplash && <Splash onDone={onSplashDone} />}
 
-      <div className="shell">
-        <Sidebar
-          conversations={conversations}
-          activeId={activeId}
-          query={query}
-          onQuery={setQuery}
-          onNew={newChat}
-          onSelect={selectChat}
-          onDelete={deleteChat}
-          identity={identity}
-          plan={plan}
-          onLogin={() => setAuthOpen(true)}
-          onSignOut={handleSignOut}
-          onPlans={() => setPlansOpen(true)}
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-        />
+      {showApp && (
+        <div className="shell">
+          <Sidebar
+            conversations={conversations}
+            activeId={activeId}
+            query={query}
+            onQuery={setQuery}
+            onNew={newChat}
+            onSelect={selectChat}
+            onDelete={deleteChat}
+            user={user}
+            account={account}
+            onPlans={() => setPlansOpen(true)}
+            onSignOut={handleSignOut}
+            open={sidebarOpen}
+            onClose={() => setSidebarOpen(false)}
+          />
 
-        <div className="main">
-          <header className="topbar glass">
-            <div className="topbar-left">
-              <button
-                type="button"
-                className="icon-btn menu-toggle"
-                onClick={() => setSidebarOpen(true)}
-                aria-label="Open sidebar"
-              >
-                <IconMenu />
-              </button>
-              <label className="model-picker">
-                <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Choose model">
-                  {MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label} · {m.hint}
-                    </option>
-                  ))}
-                </select>
-                <span className="model-label">
-                  {currentModel.label}
-                  <IconChevron />
-                </span>
-              </label>
-            </div>
-            <div className="topbar-right">
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-              >
-                {theme === 'dark' ? <IconSun /> : <IconMoon />}
-              </button>
-              <button type="button" className="icon-btn" onClick={newChat} aria-label="New chat">
-                <IconEdit />
-              </button>
-            </div>
-          </header>
-
-          <div className="scroll" ref={scrollRef}>
-            {!active || active.messages.length === 0 ? (
-              <div className="empty-state">
-                <div className="hero-orb glass">
-                  <img src={markUrl} alt="" className="hero-mark" draggable="false" />
-                </div>
-                <h1>
-                  {greeting()}, {firstName}
-                </h1>
-                <p>How can I help you today?</p>
-                <div className="suggestions">
-                  {SUGGESTIONS.map((s) => (
-                    <button key={s} type="button" className="suggestion glass" onClick={() => send(s)}>
-                      {s}
-                    </button>
-                  ))}
-                </div>
+          <div className="main">
+            <header className="topbar glass">
+              <div className="topbar-left">
+                <button
+                  type="button"
+                  className="icon-btn menu-toggle"
+                  onClick={() => setSidebarOpen(true)}
+                  aria-label="Open sidebar"
+                >
+                  <IconMenu />
+                </button>
+                <label className="model-picker">
+                  <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Choose model">
+                    {MODELS.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label} · {m.hint}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="model-label">
+                    {currentModel.label}
+                    <IconChevron />
+                  </span>
+                </label>
               </div>
-            ) : (
-              <div className="thread">
-                {active.messages.map((m) => (
-                  <Message key={m.id} message={m} />
-                ))}
-                {sending && (
-                  <div className="msg msg-assistant">
-                    <img src={markUrl} alt="" className="avatar" draggable="false" />
-                    <div className="typing" aria-label="Thinkly is typing">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
+              <div className="topbar-right">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                  title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+                >
+                  {theme === 'dark' ? <IconSun /> : <IconMoon />}
+                </button>
+                <button type="button" className="icon-btn" onClick={newChat} aria-label="New chat">
+                  <IconEdit />
+                </button>
+              </div>
+            </header>
+
+            <div className="scroll" ref={scrollRef}>
+              {!active || active.messages.length === 0 ? (
+                <div className="empty-state">
+                  <div className="hero-orb glass">
+                    <img src={markUrl} alt="" className="hero-mark" draggable="false" />
                   </div>
-                )}
-              </div>
-            )}
+                  <h1>
+                    {greeting()}, {firstName}
+                  </h1>
+                  <p>How can I help you today?</p>
+                  <div className="suggestions">
+                    {SUGGESTIONS.map((s) => (
+                      <button key={s.text} type="button" className="suggestion glass" onClick={() => useSuggestion(s)}>
+                        {s.image && <span className="suggestion-tag">Image</span>}
+                        {s.text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="thread">
+                  {active.messages.map((m) => (
+                    <Message key={m.id} message={m} />
+                  ))}
+                  {sending && (
+                    <div className="msg msg-assistant">
+                      <img src={markUrl} alt="" className="avatar" draggable="false" />
+                      <div className="typing" aria-label={imageMode ? 'Creating image' : 'Thinkly is typing'}>
+                        <span />
+                        <span />
+                        <span />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {error && (
-              <div className="error" role="alert">
-                <span>{error}</span>
-                {!error.includes('limit') && (
-                  <button
-                    type="button"
-                    className="retry"
-                    onClick={() => active && requestReply(active.id, active.messages)}
-                  >
-                    Retry
-                  </button>
-                )}
-              </div>
-            )}
+              {error && (
+                <div className="error" role="alert">
+                  <span>{error}</span>
+                  {retry && (
+                    <button type="button" className="retry" onClick={() => retry()}>
+                      Retry
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <Composer
+              value={input}
+              onChange={setInput}
+              onSend={() => send()}
+              disabled={sending}
+              imageMode={imageMode}
+              onToggleImage={() => setImageMode((v) => !v)}
+            />
           </div>
-
-          <Composer value={input} onChange={setInput} onSend={() => send()} disabled={sending} />
         </div>
-      </div>
+      )}
 
-      {authOpen && <AuthModal onAuthed={handleAuthed} onClose={() => setAuthOpen(false)} />}
-
-      {plansOpen && (
-        <PlansModal
-          identity={identity}
-          currentPlan={plan}
-          onPlanChanged={setPlanState}
-          onLogin={() => {
-            setPlansOpen(false)
-            setAuthOpen(true)
+      {authStatus === 'out' && !showSplash && (
+        <AuthModal
+          notice={authNotice}
+          onSignedIn={(data) => {
+            setToken(data.token)
+            startSession(data)
           }}
-          onClose={() => setPlansOpen(false)}
         />
+      )}
+
+      {plansOpen && user && (
+        <PlansModal currentPlan={account.plan} onChanged={handlePlansChanged} onClose={() => setPlansOpen(false)} />
       )}
     </>
   )

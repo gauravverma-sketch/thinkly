@@ -1216,3 +1216,171 @@ img {
 :root[data-theme='dark'] .splash-word img {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* ============ Login screen (OTP) ============ */
+.auth-modal {
+  text-align: center;
+}
+
+.auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.auth-logo {
+  width: min(190px, 62%);
+  height: auto;
+  margin-bottom: 8px;
+}
+
+.auth-modal .auth-form,
+.auth-modal .tabs {
+  text-align: left;
+}
+
+.auth-modal .btn-primary {
+  margin-top: 4px;
+}
+
+.otp-input {
+  letter-spacing: 0.45em;
+  font-size: 1.4rem !important;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.link-btn {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.auth-foot {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* ============ Sidebar usage meters ============ */
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 6px 0;
+}
+
+.usage-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.usage-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.usage-label span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--fill-hover);
+  overflow: hidden;
+}
+
+.usage-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold-grad);
+  transition: width 0.3s ease;
+}
+
+/* ============ Image mode ============ */
+.image-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  padding: 7px 11px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.image-toggle.on {
+  background: var(--gold-grad);
+  border-color: transparent;
+  color: #fff;
+}
+
+.suggestion-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--plan-badge-bg);
+  color: var(--badge-text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.image-result {
+  margin: 0;
+  max-width: 520px;
+  min-width: 0;
+}
+
+.image-result img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  border: 1px solid var(--border-soft);
+  background: var(--fill);
+}
+
+.image-result figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.image-result figcaption a {
+  text-decoration: none;
+  flex-shrink: 0;
+}
