@@ -2,5 +2,8 @@
   "appId": "com.thinkly.app",
   "appName": "Thinkly",
   "webDir": "dist",
-  "backgroundColor": "#f6f4ef"
+  "backgroundColor": "#f6f4ef",
+  "android": {
+    "allowMixedContent": true
+  }
 }

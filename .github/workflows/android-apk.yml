@@ -29,7 +29,8 @@ jobs:
 
       - name: Build web app (API URL comes from repo variable API_BASE_URL)
         env:
-          VITE_API_BASE: ${{ vars.API_BASE_URL }}
+          # TEMPORARY home-Wi-Fi test fallback (PC on 192.168.1.2). Remove once a hosted API_BASE_URL is set.
+          VITE_API_BASE: ${{ vars.API_BASE_URL || 'http://192.168.1.2:8787' }}
         run: npm run build
 
       - name: Sync web app into Android project
